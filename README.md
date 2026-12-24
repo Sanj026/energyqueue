@@ -13,6 +13,10 @@ The generated demo shows the operator experience: queue activity, worker failure
 
 ![EnergyQueue observability demo](docs/energyqueue-observability-demo.gif)
 
+<video controls width="100%" src="https://github.com/Sanj026/energyqueue/raw/refs/heads/main/docs/energyqueue-observability-screen.mp4">
+  Your browser can play the demo video from the link below.
+</video>
+
 [Watch or download the generated MP4 demo](docs/energyqueue-observability-demo.mp4) · [Watch the screen-recorded playback](docs/energyqueue-observability-screen.mp4) · [Run the local demo yourself](scripts/demo_observability.sh)
 
 The generated video is based on a verified local run. The screen-recorded playback shows that demo running locally; neither represents a production deployment.
