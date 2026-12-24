@@ -13,9 +13,9 @@ The generated demo shows the operator experience: queue activity, worker failure
 
 ![EnergyQueue observability demo](docs/energyqueue-observability-demo.gif)
 
-[Watch or download the MP4 demo](docs/energyqueue-observability-demo.mp4) · [Run the local demo yourself](scripts/demo_observability.sh)
+[Watch or download the generated MP4 demo](docs/energyqueue-observability-demo.mp4) · [Watch the screen-recorded playback](docs/energyqueue-observability-screen.mp4) · [Run the local demo yourself](scripts/demo_observability.sh)
 
-The video is generated from a verified local run. It is a portfolio demonstration, not a screen recording of a production system.
+The generated video is based on a verified local run. The screen-recorded playback shows that demo running locally; neither represents a production deployment.
 
 ## What is implemented
 
