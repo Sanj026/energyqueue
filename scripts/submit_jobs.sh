@@ -15,7 +15,7 @@ async def main():
             payload={'epochs': 2, 'batch_size': 32},
             priority=Priority.HIGH,
         )
-    for i in range(8):
+    for i in range(4):
         await q.enqueue(
             job_type='ml_training',
             payload={'epochs': 1, 'batch_size': 64},

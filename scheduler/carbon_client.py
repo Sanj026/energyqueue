@@ -1,7 +1,8 @@
+import asyncio
 import logging
 import os
+
 import requests
-from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
@@ -35,13 +36,15 @@ class CarbonClient:
         headers = {"auth-token": ELECTRICITY_MAPS_API_KEY}
 
         try:
-            response = requests.get(url, headers=headers, timeout=5)
+            response = await asyncio.to_thread(
+                requests.get, url, headers=headers, timeout=5
+            )
             response.raise_for_status()
             data = response.json()
             intensity = float(data["carbonIntensity"])
             logger.info("Live carbon intensity for %s: %.1f gCO2/kWh", zone, intensity)
             return intensity
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 - preserve fallback on provider errors
             logger.warning("Carbon API failed: %s — using fallback 200g", str(e))
             return 200.0
 

@@ -1,0 +1,45 @@
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: eq-backlog
+  namespace: eq-lab
+spec:
+  scaleTargetRef:
+    name: go
+  minReplicaCount: 1
+  maxReplicaCount: 5
+  pollingInterval: 3
+  advanced:
+    scalingModifiers:
+      formula: "high + medium + low"
+      target: "8"
+      metricType: AverageValue
+    horizontalPodAutoscalerConfig:
+      behavior:
+        scaleUp:
+          stabilizationWindowSeconds: 0
+          policies:
+            - {type: Pods, value: 4, periodSeconds: 15}
+        scaleDown:
+          stabilizationWindowSeconds: 45
+          policies:
+            - {type: Pods, value: 4, periodSeconds: 15}
+  triggers:
+    - type: redis
+      name: high
+      metadata:
+        address: redis.eq-lab.svc.cluster.local:6379
+        listName: queue:high
+        listLength: "8"
+    - type: redis
+      name: medium
+      metadata:
+        address: redis.eq-lab.svc.cluster.local:6379
+        listName: queue:medium
+        listLength: "8"
+    - type: redis
+      name: low
+      metadata:
+        address: redis.eq-lab.svc.cluster.local:6379
+        listName: queue:low
+        listLength: "8"

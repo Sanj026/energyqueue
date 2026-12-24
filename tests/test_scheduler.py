@@ -81,3 +81,37 @@ async def test_high_priority_runs_even_on_dirty_grid() -> None:
 
     assert decision == SchedulingDecision.RUN
 
+
+@pytest.mark.parametrize(
+    "priority,intensity,pending,now,deadline,expected",
+    [
+        ("MEDIUM", 300, 1, 0, 3600, 300),
+        ("MEDIUM", 300, 1, 0, 1259, 0),
+        ("LOW", 300, 1, 3400, 8000, 0),
+        ("HIGH", 300, 1, 0, 3600, 0),
+        ("MEDIUM", 300, 8, 0, 3600, 0),
+        ("LOW", 100, 1, 0, 3600, 0),
+    ],
+)
+def test_deadline_delay(priority, intensity, pending, now, deadline, expected):
+    from scheduler.scheduler import deadline_delay
+
+    job = {
+        "priority": priority,
+        "estimated_seconds": 60,
+        "submitted_at": 0,
+        "deadline_at": deadline,
+    }
+    assert deadline_delay(job, intensity, now, pending) == expected
+
+
+@pytest.mark.asyncio
+async def test_deadline_only_mode_respects_hard_budget(monkeypatch):
+    monkeypatch.setattr("scheduler.scheduler.DEFER_DEADLINE_JOBS", False)
+    budget, carbon = AsyncMock(), AsyncMock()
+    budget.is_exhausted.side_effect = [True, False]
+    scheduler = Scheduler(AsyncMock(), carbon, budget)
+    job = {"deadline_at": 1}
+    assert await scheduler.decide(job) == SchedulingDecision.STOP
+    assert await scheduler.decide(job) == SchedulingDecision.RUN
+    carbon.get_carbon_intensity.assert_not_awaited()

@@ -1,0 +1,37 @@
+name: eq-lab
+x-worker: &worker
+  environment:
+    REDIS_URL: redis://redis:6379
+  depends_on:
+    redis:
+      condition: service_healthy
+  cpus: 0.5
+  mem_limit: 256m
+  stop_grace_period: 35s
+  read_only: true
+  cap_drop: [ALL]
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports: ["127.0.0.1::6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 1s
+      retries: 12
+  python:
+    <<: *worker
+    image: eq-local-python:dev
+    environment:
+      REDIS_URL: redis://redis:6379
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      OTEL_SERVICE_NAME: energyqueue-python
+  go:
+    <<: *worker
+    image: eq-local-go:dev
+  otel-collector:
+    image: otel/opentelemetry-collector:0.145.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ../otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
