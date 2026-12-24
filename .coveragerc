@@ -1,5 +1,7 @@
 [run]
 omit =
+    .venv/*
+    _remote_module_non_scriptable
     energy_env/*
     tests/*
     data/*

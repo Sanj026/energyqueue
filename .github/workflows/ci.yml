@@ -1,30 +1,80 @@
-name: CI — Run Tests
-
+name: EnergyQueue CI
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: '3.11'
-
-      - name: Install dependencies
+          cache: pip
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - run: sudo apt-get update && sudo apt-get install -y redis-server
+      - run: python -m pip install -r requirements.txt pytest-timeout 'numpy<2'
+      - name: Go vet, race tests and interoperability binary
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest-timeout
-
-      - name: Run tests
+          go vet ./...
+          go test -race -count=1 ./...
+          go build -race -o "$RUNNER_TEMP/eqworker" ./cmd/eqworker
+      - name: Python, Redis, crash recovery and Python–Go interoperability
+        env:
+          EQ_GO_BIN: ${{ runner.temp }}/eqworker
+          GORACE: atexit_sleep_ms=0
+          EQ_STRESS: '1'
         run: |
-          pytest tests/ -v --timeout=10 --cov=. --cov-report=term-missing --cov-report=xml
+          test -x "$EQ_GO_BIN"
+          redis-server --version
+          python -m pytest tests -v --timeout=300 --cov=. --cov-report=term-missing --cov-report=xml --junitxml=tests.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            coverage.xml
+            tests.xml
+          retention-days: 7
+
+  containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Build workers and run isolated Docker trials
+        run: |
+          bash deploy/build-workers.sh
+          bash deploy/aws/bench.sh
+
+  infrastructure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: 1.13.5
+          terraform_wrapper: false
+      - name: Validate Terraform with a mocked AWS provider
+        working-directory: deploy/aws
+        run: |
+          terraform fmt -check
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+          terraform test

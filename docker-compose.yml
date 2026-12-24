@@ -30,7 +30,9 @@ services:
     working_dir: /app
 
   metrics:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.metrics
     command: python metrics.py
     ports:
       - "8000:8000"
@@ -42,6 +44,8 @@ services:
       - ENERGY_BUDGET_GRAMS=500
       - ELECTRICITY_MAPS_API_KEY=${ELECTRICITY_MAPS_API_KEY}
       - GRID_ZONE=GB
+      - OTEL_SERVICE_NAME=energyqueue-metrics
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
     restart: unless-stopped
 
   prometheus:
@@ -52,6 +56,17 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      - metrics
+
+  otel-collector:
+    image: otel/opentelemetry-collector:0.145.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./otel-collector-config.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
 
   grafana:
     image: grafana/grafana:latest

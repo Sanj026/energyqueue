@@ -1,0 +1,48 @@
+name: Manual AWS benchmark
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Launch temporary EC2 resources using Free Tier credits and destroy afterwards
+        type: boolean
+        required: true
+        default: false
+
+permissions: {}
+concurrency:
+  group: energyqueue-aws
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.confirm && github.run_attempt == '1'
+    environment: aws-benchmark
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: 1.13.5
+          terraform_wrapper: false
+      - run: bash deploy/build-workers.sh
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
+        with:
+          role-to-assume: ${{ vars.AWS_BENCHMARK_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: eq-${{ github.run_id }}
+      - name: Verify free plan, deploy, measure and destroy
+        env:
+          EQ_CONFIRMED: ${{ inputs.confirm }}
+        run: bash deploy/aws/run.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ec2-results
+          path: benchmarks/ec2-results.csv
+          if-no-files-found: error
+          retention-days: 7

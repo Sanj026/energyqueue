@@ -45,7 +45,7 @@ At a high level, EnergyQueue consists of:
   - Client-facing SDK to enqueue jobs with priority (HIGH / MEDIUM / LOW) into Redis-backed queues.
 - **Broker / Queue Manager (`broker/queue_manager.py`)**  
   - Encapsulates Redis list operations for the three priority lanes (`queue:high`, `queue:medium`, `queue:low`).
-  - Provides atomic `enqueue` / `dequeue_any` semantics.
+  - Workers use [leased delivery](docs/reliability.md). The legacy dequeue helpers remove jobs without recovery.
 - **Scheduler (`scheduler/`)**  
   - `CarbonClient` pulls or reads cached carbon intensity for a configured grid zone.
   - `EnergyBudget` tracks CO₂ consumed vs a configured budget.
@@ -53,9 +53,9 @@ At a high level, EnergyQueue consists of:
 - **Workers (`worker/`)**  
   - Async workers that:
     - Pull jobs from the broker.
-    - Use distributed locks (via Redis) to ensure a job is only processed once.
+    - Renew claims and fence Redis completion writes by attempt token. Execution may repeat.
     - Execute strongly-typed job classes (`jobs/`) with energy measurement hooks.
-    - Emit heartbeats and write to a dead letter queue upon failure.
+    - Retry failed jobs up to three times and dead-letter exhausted jobs.
 - **Jobs (`jobs/`)**  
   - Base job abstraction plus concrete jobs (e.g. ML training, image resize).
   - Integrate with CodeCarbon to estimate energy and CO₂ per execution.
@@ -106,6 +106,22 @@ Then:
 
 ---
 
+## Local Docker and Kubernetes
+
+[Deploy both workers](docs/local-deployment.md) and review the [scaling and pod recovery results](docs/cluster-results.md). These isolated labs use simulated inference jobs.
+
+For local production-style monitoring, see the [Prometheus, Grafana and OpenTelemetry runbook](docs/observability.md).
+
+[Enable KEDA autoscaling](docs/keda-local.md) and compare [queue-driven scaling with manual scaling](docs/keda-results.md).
+
+## Go workers
+
+Run [Go inference consumers alongside Python](docs/go-workers.md). Both use the same Redis leases, retry state and completion protocol. See the [48 benchmark runs](benchmarks/workers.csv).
+
+## Deadline scheduling and backpressure
+
+See the [SDK example and FIFO replay results](docs/scheduling.md) for optional job deadlines, admission limits and modelled emissions.
+
 ## Benchmark Results
 Run on MacBook Air M-series · Python 3.11 · 3 concurrent async workers · Live UK grid (GB zone)
 
@@ -113,7 +129,7 @@ Run on MacBook Air M-series · Python 3.11 · 3 concurrent async workers · Live
 |---|---|
 | Jobs submitted | 50 |
 | Jobs completed | 48 |
-| Jobs to dead letter | 2 (fault tolerance verified) |
+| Jobs to dead letter | 2 (historical run) |
 | Total processing time | 160.77s |
 | End-to-end throughput | 0.30 jobs/sec |
 | Redis enqueue rate | 3,459 jobs/sec |
@@ -132,11 +148,11 @@ Run on MacBook Air M-series · Python 3.11 · 3 concurrent async workers · Live
   - Uses real-time carbon intensity (from Electricity Maps) per grid zone.  
   - Scheduler returns RUN / DEFER / THROTTLE / STOP based on intensity and thresholds.
 
-- **Distributed locking**  
-  - Redis-based locks ensure each job is processed by at most one worker at a time.
+- **Leased delivery**
+  - A Redis script claims jobs and records their expiry together. Stale acknowledgements are rejected.
 
 - **Heartbeat system**  
-  - Workers emit heartbeats into Redis to indicate liveness and allow monitoring of stalled workers.
+  - The pool emits a heartbeat. Job recovery depends on lease expiry and active worker polling.
 
 - **Dead letter queue**  
   - Failed jobs are moved to a dead letter queue for later inspection and replay.
@@ -167,7 +183,7 @@ energyqueue/
 │  ├─ carbon_client.py      # Carbon intensity cache + API client
 │  └─ energy_budget.py      # Energy budget accounting in Redis
 ├─ worker/
-│  ├─ worker.py             # Async worker loop, distributed locking
+│  ├─ worker.py             # Async worker loop, leased delivery
 │  └─ heartbeat.py          # Heartbeat publisher
 ├─ jobs/
 │  ├─ __init__.py

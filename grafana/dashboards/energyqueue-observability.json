@@ -1,0 +1,17 @@
+{
+  "annotations": {"list": []},
+  "editable": true,
+  "graphTooltip": 1,
+  "panels": [
+    {"type":"timeseries","title":"Queue depth by priority","gridPos":{"h":8,"w":12,"x":0,"y":0},"targets":[{"expr":"queue_depth","legendFormat":"{{priority}}"}]},
+    {"type":"timeseries","title":"Active workers","gridPos":{"h":8,"w":12,"x":12,"y":0},"targets":[{"expr":"energyqueue_workers_active","legendFormat":"{{language}}"}]},
+    {"type":"timeseries","title":"Worker events / completed jobs","gridPos":{"h":8,"w":12,"x":0,"y":8},"targets":[{"expr":"energyqueue_worker_events_total","legendFormat":"{{language}} {{event}}"},{"expr":"jobs_completed_total","legendFormat":"completed"}]},
+    {"type":"timeseries","title":"Leased or delayed jobs","gridPos":{"h":8,"w":12,"x":12,"y":8},"targets":[{"expr":"energyqueue_jobs_in_flight","legendFormat":"in flight"}]},
+    {"type":"stat","title":"Telemetry health","gridPos":{"h":4,"w":6,"x":0,"y":16},"targets":[{"expr":"energyqueue_telemetry_up"}]},
+    {"type":"stat","title":"Mean job duration","gridPos":{"h":4,"w":6,"x":6,"y":16},"targets":[{"expr":"energyqueue_job_duration_seconds","legendFormat":"{{language}}"}]}
+  ],
+  "schemaVersion": 39,
+  "title": "EnergyQueue observability",
+  "uid": "energyqueue-observability",
+  "version": 1
+}

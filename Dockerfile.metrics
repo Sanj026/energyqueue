@@ -1,0 +1,10 @@
+FROM python:3.11-slim
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN pip install --no-cache-dir redis==5.0.1 requests==2.32.5 python-dotenv==1.0.1 prometheus-client==0.20.0 \
+    opentelemetry-api==1.39.0 opentelemetry-sdk==1.39.0 \
+    opentelemetry-exporter-otlp-proto-grpc==1.39.0
+COPY broker/ broker/
+COPY scheduler/ scheduler/
+COPY metrics.py .
+CMD ["python", "metrics.py"]

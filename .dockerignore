@@ -3,3 +3,11 @@ __pycache__/
 *.pyc
 .env
 .git
+.venv/
+data/
+logs/
+.coverage
+.pytest_cache/
+.ruff_cache/
+benchmarks/*.csv
+benchmarks/*.svg

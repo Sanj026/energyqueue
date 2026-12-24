@@ -1,0 +1,9 @@
+**
+!go.mod
+!go.sum
+!cmd/eqworker/*.go
+!broker/*.py
+!broker/lua/*
+!scheduler/*.py
+!jobs/*.py
+!worker/*.py
