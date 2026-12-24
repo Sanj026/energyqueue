@@ -9,3 +9,14 @@ data/
 
 #source energy_env/bin/activatelogs/
 logs/
+
+# Local Terraform working files and sensitive state
+.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+
+# Reproducible benchmark outputs
+benchmarks/*.csv
+benchmarks/*.svg
+benchmarks/summary.txt

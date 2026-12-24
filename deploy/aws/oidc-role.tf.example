@@ -1,0 +1,36 @@
+# Review and apply this example only after creating the GitHub OIDC provider
+# and choosing the account-specific policy. It is intentionally not included
+# in the deployment workflow or applied automatically.
+variable "github_repository" {
+  type    = string
+  default = "Sanj026/energyqueue"
+}
+
+variable "github_environment" {
+  type    = string
+  default = "aws-benchmark"
+}
+
+data "aws_iam_policy_document" "github_actions_trust" {
+  statement {
+    effect  = "Allow"
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = ["arn:aws:iam::ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringLike"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${var.github_repository}:environment:${var.github_environment}"]
+    }
+  }
+}
+
+# Replace ACCOUNT_ID and attach a least-privilege policy for the disposable
+# EC2 benchmark before creating this role. Do not use AdministratorAccess.

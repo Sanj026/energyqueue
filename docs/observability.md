@@ -26,6 +26,8 @@ The exporter reports queue depth, in-flight leases, active workers by language,
 claims, completions, failures, exceptions, deferred jobs, Redis errors, mean
 job duration and telemetry health. Worker heartbeats expire after 30 seconds,
 so a killed process disappears from the active-worker gauge automatically.
+Prometheus also loads alert rules for exporter failure, an empty worker pool,
+backlog growth and failed jobs.
 
 ## Test locally
 

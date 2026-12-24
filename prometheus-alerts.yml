@@ -1,0 +1,30 @@
+groups:
+  - name: energyqueue
+    rules:
+      - alert: EnergyQueueExporterDown
+        expr: energyqueue_telemetry_up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: EnergyQueue telemetry exporter is unavailable
+      - alert: EnergyQueueWorkerPoolEmpty
+        expr: sum(energyqueue_workers_active) == 0 and energyqueue_jobs_in_flight > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: Jobs are waiting with no active workers
+      - alert: EnergyQueueBacklogGrowing
+        expr: sum(queue_depth) > 100
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: Queue backlog exceeded 100 jobs
+      - alert: EnergyQueueDeadLetters
+        expr: increase(energyqueue_worker_events_total{event="failed"}[5m]) > 0
+        labels:
+          severity: warning
+        annotations:
+          summary: A worker reported failed jobs
