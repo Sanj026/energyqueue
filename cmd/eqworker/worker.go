@@ -13,6 +13,8 @@ import (
 
 	"github.com/Sanj026/energyqueue/broker/lua"
 	"github.com/redis/go-redis/v9"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const deadKey = "queue:dead_letter"
@@ -41,6 +43,7 @@ type worker struct {
 	zone                  string
 	budget, run, throttle float64
 	deferDeadlines        bool
+	tracer                trace.Tracer
 }
 
 func (w *worker) heartbeat(ctx context.Context) {
@@ -192,6 +195,17 @@ func batchSize(payload json.RawMessage) (int, error) {
 }
 
 func (w *worker) process(ctx context.Context, c *claim) error {
+	if w.tracer != nil {
+		var span trace.Span
+		ctx, span = w.tracer.Start(ctx, "energyqueue.job")
+		span.SetAttributes(
+			attribute.String("energyqueue.job_id", c.ID),
+			attribute.String("energyqueue.job_type", "inference"),
+			attribute.String("energyqueue.priority", c.Priority),
+			attribute.String("energyqueue.worker_language", "go"),
+		)
+		defer span.End()
+	}
 	delay, err := w.delay(ctx, c)
 	if err != nil {
 		return err

@@ -3,6 +3,7 @@
 import asyncio
 import signal
 import socket
+import os
 
 from broker.queue_manager import QueueManager
 from broker.redis_client import RedisClient
@@ -14,7 +15,11 @@ async def main():
     configure_tracing()
     client = RedisClient()
     await client.connect()
-    worker = Worker(socket.gethostname(), QueueManager(client))
+    worker = Worker(
+        socket.gethostname(),
+        QueueManager(client),
+        lease_ms=int(os.getenv("EQ_LEASE_MS", "30000")),
+    )
     loop = asyncio.get_running_loop()
 
     def stop():

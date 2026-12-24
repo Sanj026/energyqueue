@@ -27,11 +27,11 @@ if not INFERENCE_ONLY:
 class Worker:
     """Run one leased job at a time. A stopped worker finishes its current job."""
 
-    def __init__(self, worker_id: str, queue: QueueManager):
+    def __init__(self, worker_id: str, queue: QueueManager, *, lease_ms: int = 30000):
         self.worker_id = worker_id
         self.queue = queue
         self.delivery = Delivery(
-            queue, only_type="inference" if INFERENCE_ONLY else None
+            queue, lease_ms=lease_ms, only_type="inference" if INFERENCE_ONLY else None
         )
         self.running = False
 

@@ -3,9 +3,8 @@
 services:
   redis:
     image: redis:7-alpine
-    container_name: energyqueue_redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - redis_data:/data
     restart: unless-stopped
@@ -22,7 +21,7 @@ services:
       redis:
         condition: service_healthy
     environment:
-      - REDIS_URL=redis://redis:6379
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
       - CARBON_THRESHOLD=200
       - ENERGY_BUDGET_GRAMS=500
     volumes:
@@ -39,7 +38,7 @@ services:
     depends_on:
       - redis
     environment:
-      - REDIS_URL=redis://redis:6379
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
       - CARBON_THRESHOLD=200
       - ENERGY_BUDGET_GRAMS=500
       - ELECTRICITY_MAPS_API_KEY=${ELECTRICITY_MAPS_API_KEY}
