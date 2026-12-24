@@ -40,9 +40,9 @@ def frame(title, subtitle, rows, accent=BLUE):
 
 frames = [
     (frame("EnergyQueue observability", "Prometheus • Grafana • OpenTelemetry", [("Local stack", "ready", GREEN), ("Redis telemetry", "connected", GREEN), ("Trace receiver", "OTLP :4317", BLUE)]), 1800),
-    (frame("Variable workload", "30 mixed-priority inference jobs", [("Queue depth", "high 0  medium 0  low 0", GREEN), ("Workers active", "python 1  go 0", BLUE), ("Completed", "30 / 30", GREEN), ("Telemetry health", "1.0", GREEN)]), 2600),
-    (frame("Worker failure drill", "The active worker is killed during a burst", [("Crash", "worker terminated", ORANGE), ("Lease policy", "5 seconds", ORANGE), ("Observed claims", "37", BLUE), ("Observed completions", "36 while recovering", ORANGE)]), 2600),
-    (frame("Recovery verified", "A replacement worker drains the backlog", [("Jobs submitted", "20", BLUE), ("Jobs completed", "40 total", GREEN), ("Jobs in flight", "0", GREEN), ("Queue depth", "0", GREEN)]), 2600),
+    (frame("Variable workload", "30 mixed-priority inference jobs", [("Queue depth", "high 0  medium 0  low 0", GREEN), ("Workers active", "python 0  go 0", BLUE), ("Completed", "30 / 30", GREEN), ("Telemetry health", "1.0", GREEN)]), 2600),
+    (frame("Worker failure drill", "The active worker is killed during a burst", [("Crash", "worker terminated", ORANGE), ("Lease policy", "5 seconds", ORANGE), ("Replacement", "worker restarted", BLUE), ("Recovery", "backlog reprocessed", ORANGE)]), 2600),
+    (frame("Recovery verified", "A replacement worker drains the backlog", [("Jobs submitted", "50 total", BLUE), ("Jobs completed", "50 total", GREEN), ("Jobs in flight", "0", GREEN), ("Queue depth", "0", GREEN)]), 2600),
     (frame("Measured result", "GitHub Actions verifies the same repository", [("Python tests", "55 passed", GREEN), ("Go tests and vet", "passed", GREEN), ("Docker benchmark", "900 / 900 jobs", GREEN), ("Terraform validation", "passed", GREEN)]), 2600),
 ]
 

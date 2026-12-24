@@ -12,12 +12,13 @@ cleanup() {
     kill "$worker_pid" 2>/dev/null || true
     wait "$worker_pid" 2>/dev/null || true
   fi
-  REDIS_URL=redis://redis:6379 REDIS_PORT=$redis_port docker compose -p "$project" -f docker-compose.yml rm -sf redis metrics prometheus otel-collector grafana >/dev/null 2>&1 || true
+  REDIS_URL=redis://redis:6379 REDIS_PORT=$redis_port docker compose -p "$project" -f docker-compose.yml down --volumes --remove-orphans >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 cd "$root"
 echo "EnergyQueue local observability demo"
+REDIS_URL=redis://redis:6379 REDIS_PORT=$redis_port docker compose -p "$project" -f docker-compose.yml down --volumes --remove-orphans >/dev/null 2>&1 || true
 REDIS_URL=redis://redis:6379 REDIS_PORT=$redis_port docker compose -p "$project" -f docker-compose.yml up -d redis metrics prometheus otel-collector grafana >/dev/null
 until curl -fsS http://localhost:9090/-/ready >/dev/null && \
   curl -fsS http://localhost:3000/api/health >/dev/null && \
@@ -43,8 +44,8 @@ async def submit():
 asyncio.run(submit())
 PY
 echo "Submitted 30 mixed-priority jobs"
-sleep 3
-curl -fsS http://localhost:8000/metrics | grep -E 'queue_depth|workers_active|worker_events_total|jobs_in_flight|telemetry_up' | head -24
+sleep 16
+curl -fsS http://localhost:8000/metrics | grep -E 'queue_depth|workers_active|worker_events_total|jobs_completed_total|jobs_in_flight|telemetry_up' | head -28
 echo "Grafana: http://localhost:3000/d/energyqueue-observability/energyqueue-observability"
 docker logs "${project}-otel-collector-1" 2>&1 | grep 'resource spans' | tail -1 || true
 
