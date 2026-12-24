@@ -33,7 +33,7 @@ jobs:
       - run: bash deploy/build-workers.sh
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
         with:
-          role-to-assume: ${{ vars.AWS_BENCHMARK_ROLE_ARN }}
+          role-to-assume: arn:aws:iam::106403208594:role/EnergyQueueGitHubActionsRole
           aws-region: us-east-1
           role-session-name: eq-${{ github.run_id }}
       - name: Verify free plan, deploy, measure and destroy
