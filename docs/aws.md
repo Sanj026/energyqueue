@@ -68,13 +68,14 @@ previous job is blocked. GitHub also permits dispatch through its API.
 Restrict repository write access and protect the environment with required
 reviewers where available.
 
-Before first use, create a GitHub environment named `aws-benchmark`, restrict
-it to main and set the environment variable `AWS_BENCHMARK_ROLE_ARN`. Follow
-[GitHub's OIDC setup](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws).
-Restrict role trust to audience `sts.amazonaws.com` and subject
-`repo:Sanj026/energyqueue:environment:aws-benchmark`. Allow only the lab's
-EC2 operations described above plus `freetier:GetAccountPlanState`.
-Use short-lived role credentials. No permanent AWS keys are needed.
+The AWS account now has a role named `EnergyQueueGitHubActionsRole`
+trusted only by the `Sanj026/energyqueue` repository's `aws-benchmark`
+environment. The workflow pins that role ARN directly and remains manual-only.
+Protect the `aws-benchmark` environment so only reviewed runs on `main` can
+use it. The trust audience is `sts.amazonaws.com`, and no long-lived GitHub
+secret is required. The role policy is restricted to tagged EnergyQueue
+resources, the `t4g.small` instance type, the default VPC and the
+`freetier:GetAccountPlanState` check.
 
 After publishing to the default branch and confirming CI passes, open Actions,
 choose Manual AWS benchmark, select Run workflow on main, and confirm credit
