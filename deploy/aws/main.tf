@@ -35,6 +35,7 @@ data "aws_ami" "linux" {
 resource "aws_key_pair" "lab" {
   key_name_prefix = "eq-bench-"
   public_key      = var.public_key
+  tags            = { Project = "EnergyQueue", Name = "energyqueue-disposable-benchmark" }
 }
 resource "aws_security_group" "lab" {
   name_prefix = "eq-bench-"
@@ -51,6 +52,7 @@ resource "aws_security_group" "lab" {
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
+  tags = { Project = "EnergyQueue", Name = "energyqueue-disposable-benchmark" }
 }
 resource "aws_instance" "lab" {
   ami                                  = data.aws_ami.linux.id
@@ -75,7 +77,7 @@ resource "aws_instance" "lab" {
     dnf install -y docker
     systemctl enable --now docker
   SCRIPT
-  tags      = { Name = "energyqueue-disposable-benchmark" }
+  tags      = { Project = "EnergyQueue", Name = "energyqueue-disposable-benchmark" }
 }
 output "ip" { value = aws_instance.lab.public_ip }
 output "id" { value = aws_instance.lab.id }
