@@ -32,22 +32,28 @@ produces benchmarks/ec2-results.csv.
 
 ## EC2 results — 24 December 2026
 
-On a single t4g.small in us-east-1 running Amazon Linux 2023 with standard
-CPU credits, the benchmark verified 900 completions across nine bursts.
-All submitted IDs matched completion records once per burst. The ready
-queue, lease index and dead-letter queue were empty at each check.
+A fresh run on one ARM64 `t4g.small` in `us-east-1` completed 900
+simulated jobs across nine bursts. All submitted IDs matched completion
+records once per burst. The ready queue, lease index and dead-letter queue
+were empty at each check.
 
 | Pool | Median jobs/s | Median burst p95 (s) |
 |---|---:|---:|
-| Python | 13.32 | 7.106 |
-| Go | 16.50 | 5.806 |
-| Python + Go | 28.12 | 3.405 |
+| Python | 15.83 | 6.051 |
+| Go | 16.33 | 5.867 |
+| Python + Go | 28.00 | 3.419 |
 
-[Raw EC2 runs](../benchmarks/ec2-results.csv). Latency includes waiting
-behind other jobs in the burst. The mixed pool had twice the CPU and memory
-allowance and delivered 70% more throughput than one Go worker. This does
-not isolate a benefit from mixing languages. These are sequential trials
-of simulated work with Redis on the same host. No real model was evaluated.
+[Raw EC2 runs](../benchmarks/ec2-results.csv). The mixed pool had twice the
+CPU and memory allowance and delivered 71.5% more throughput than one Go
+worker in this run. This does not isolate a benefit from mixing languages.
+These are sequential trials of simulated work with Redis on the same host.
+No real model was evaluated.
+
+The run created one instance, one temporary key pair and one temporary
+security group. Terraform destroyed all three resources before exit, and a
+post-run account check found no remaining instance or `eq-bench-*`
+security group. AWS billing may update asynchronously, so the free-tier
+eligibility check is evidence of eligibility, not a billing guarantee.
 
 ## GitHub Actions
 
