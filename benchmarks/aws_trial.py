@@ -13,7 +13,10 @@ def run(pool):
     db = redis.Redis(host="redis", decode_responses=True, socket_timeout=3)
     for trial in range(1, 4):
         ids, base, start = enqueue(db, 100, 5)
-        deadline = time.monotonic() + 45
+        # Cold-starting the worker image on a fresh GitHub runner can take
+        # longer than the local two-second warm-up. Keep the benchmark
+        # bounded while allowing the container to initialise.
+        deadline = time.monotonic() + 120
         while db.llen("jobs:completed") < base + len(ids):
             if time.monotonic() > deadline:
                 raise TimeoutError(pool)

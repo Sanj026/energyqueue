@@ -19,7 +19,7 @@ echo 'pool,trial,jobs,elapsed_s,jobs_per_s,p95_s'
 for pool in python go mixed; do
   if [[ "$pool" != go ]]; then worker py python; fi
   if [[ "$pool" != python ]]; then worker go go; fi
-  sleep 2
+  sleep 5
   docker run --rm -i --network "$run" --entrypoint python -v "$PWD/benchmarks:/benchmarks:ro" -w / "$images-python:dev" -B - "$pool" < benchmarks/aws_trial.py
   docker rm -f "$run-py" "$run-go" >/dev/null 2>&1 || true
 done
